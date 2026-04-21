@@ -7,17 +7,11 @@ import { useRouter, useSearchParams, useParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { fetchNotes } from "@/lib/api/clientApi";
-import type { NoteTag, NotesResponse } from "@/types/note";
+import type { NoteTag } from "@/types/note";
 
 import SearchBox from "@/components/SearchBox/SearchBox";
 import Pagination from "@/components/Pagination/Pagination";
 import NoteList from "@/components/NoteList/NoteList";
-
-interface NotesClientProps {
-  initialData: NotesResponse;
-  initialPage: number;
-  initialSearch: string;
-}
 
 function normalizeTag(rawTag: string): NoteTag | "All" {
   if (rawTag.toLowerCase() === "all") {
@@ -28,11 +22,7 @@ function normalizeTag(rawTag: string): NoteTag | "All" {
     rawTag.slice(1).toLowerCase()) as NoteTag;
 }
 
-export default function NotesClient({
-  initialData,
-  initialPage,
-  initialSearch,
-}: NotesClientProps) {
+export default function NotesClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const params = useParams<{ slug: string[] }>();
@@ -40,8 +30,8 @@ export default function NotesClient({
   const rawTag = params.slug?.[0] ?? "all";
   const currentTag = normalizeTag(rawTag);
 
-  const [page, setPage] = useState(initialPage);
-  const [searchQuery, setSearchQuery] = useState(initialSearch);
+  const [page, setPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const currentPage = Number(searchParams.get("page")) || 1;
@@ -74,7 +64,6 @@ export default function NotesClient({
         tag: currentTag,
       }),
     placeholderData: keepPreviousData,
-    initialData,
   });
 
   const handleSearchChange = (value: string) => {
@@ -122,7 +111,6 @@ export default function NotesClient({
       {isError && <p>Failed to load notes.</p>}
 
       {data && data.notes.length > 0 && <NoteList notes={data.notes} />}
-
       {data && data.notes.length === 0 && !isLoading && <p>No notes found.</p>}
 
       {data && data.totalPages > 1 && (
