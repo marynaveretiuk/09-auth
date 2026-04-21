@@ -1,6 +1,6 @@
 import { fetchNotes } from "@/lib/api/serverApi";
-import NotesClient from "../../Notes.client";
 import type { NoteTag } from "@/types/note";
+import NotesClient from "./Notes.client";
 
 interface FilteredNotesPageProps {
   params: Promise<{
