@@ -1,149 +1,93 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-
-import { createNote } from "@/lib/api/notes";
-import { initialDraft, useNoteStore } from "@/lib/store/noteStore";
-import type { NewNoteData } from "@/types/note";
-
+import { useState } from "react";
+import type { NoteTag } from "@/types/note";
 import css from "./NoteForm.module.css";
 
-const tagOptions: NewNoteData["tag"][] = [
-  "Todo",
-  "Work",
-  "Personal",
-  "Meeting",
-  "Shopping",
-];
+interface NoteFormValues {
+  title: string;
+  content: string;
+  tag: NoteTag;
+}
 
-export default function NoteForm() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
+interface NoteFormProps {
+  initialValues?: NoteFormValues;
+  onSubmit: (values: NoteFormValues) => void;
+  isPending?: boolean;
+  submitLabel?: string;
+}
 
-  const draft = useNoteStore((state) => state.draft);
-  const setDraft = useNoteStore((state) => state.setDraft);
-  const clearDraft = useNoteStore((state) => state.clearDraft);
+const noteTags: NoteTag[] = ["Todo", "Work", "Personal", "Meeting", "Shopping"];
 
-  const [formData, setFormData] = useState<NewNoteData>(initialDraft);
-  const [isHydrated, setIsHydrated] = useState(false);
+export default function NoteForm({
+  initialValues = {
+    title: "",
+    content: "",
+    tag: "Todo",
+  },
+  onSubmit,
+  isPending = false,
+  submitLabel = "Save",
+}: NoteFormProps) {
+  const [title, setTitle] = useState(initialValues.title);
+  const [content, setContent] = useState(initialValues.content);
+  const [tag, setTag] = useState<NoteTag>(initialValues.tag);
 
-  useEffect(() => {
-    setFormData(draft);
-    setIsHydrated(true);
-  }, [draft]);
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
 
-  const mutation = useMutation({
-    mutationFn: createNote,
-    onSuccess: async () => {
-      clearDraft();
-      await queryClient.invalidateQueries({ queryKey: ["notes"] });
-      router.push("/notes/filter/all");
-      router.refresh();
-    },
-  });
-
-  const handleChange = (
-    event: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >,
-  ) => {
-    const { name, value } = event.target;
-
-    const nextData = {
-      ...formData,
-      [name]: value,
-    } as NewNoteData;
-
-    setFormData(nextData);
-    setDraft({ [name]: value } as Partial<NewNoteData>);
+    onSubmit({
+      title,
+      content,
+      tag,
+    });
   };
-
-  const handleSubmit = async (formDataFromForm: FormData) => {
-    const title = String(formDataFromForm.get("title") ?? "").trim();
-    const content = String(formDataFromForm.get("content") ?? "").trim();
-    const tag = String(
-      formDataFromForm.get("tag") ?? "Todo",
-    ) as NewNoteData["tag"];
-
-    if (!title || !content) {
-      return;
-    }
-
-    mutation.mutate({ title, content, tag });
-  };
-
-  const handleCancel = () => {
-    router.back();
-  };
-
-  if (!isHydrated) {
-    return null;
-  }
 
   return (
-    <form className={css.form} action={handleSubmit}>
-      <label className={css.label}>
-        Title
+    <form className={css.form} onSubmit={handleSubmit}>
+      <div className={css.formGroup}>
+        <label htmlFor="title">Title</label>
         <input
-          className={css.input}
+          id="title"
           type="text"
-          name="title"
-          value={formData.title}
-          onChange={handleChange}
-          placeholder="Enter note title"
+          className={css.input}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
           required
         />
-      </label>
+      </div>
 
-      <label className={css.label}>
-        Content
+      <div className={css.formGroup}>
+        <label htmlFor="content">Content</label>
         <textarea
+          id="content"
           className={css.textarea}
-          name="content"
-          value={formData.content}
-          onChange={handleChange}
-          placeholder="Enter note content"
-          rows={8}
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+          rows={6}
           required
         />
-      </label>
+      </div>
 
-      <label className={css.label}>
-        Tag
+      <div className={css.formGroup}>
+        <label htmlFor="tag">Tag</label>
         <select
+          id="tag"
           className={css.select}
-          name="tag"
-          value={formData.tag}
-          onChange={handleChange}
+          value={tag}
+          onChange={(event) => setTag(event.target.value as NoteTag)}
         >
-          {tagOptions.map((tag) => (
-            <option key={tag} value={tag}>
-              {tag}
+          {noteTags.map((item) => (
+            <option key={item} value={item}>
+              {item}
             </option>
           ))}
         </select>
-      </label>
-
-      <div className={css.actions}>
-        <button
-          className={css.submitButton}
-          type="submit"
-          disabled={mutation.isPending}
-        >
-          {mutation.isPending ? "Creating..." : "Create"}
-        </button>
-
-        <button
-          className={css.cancelButton}
-          type="button"
-          onClick={handleCancel}
-          disabled={mutation.isPending}
-        >
-          Cancel
-        </button>
       </div>
+
+      <button type="submit" className={css.submitButton} disabled={isPending}>
+        {submitLabel}
+      </button>
     </form>
   );
 }
