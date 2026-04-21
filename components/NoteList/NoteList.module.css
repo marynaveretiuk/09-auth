@@ -57,3 +57,14 @@
   padding: 24px;
   color: #6b7280;
 }
+
+.deleteButton {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: 10px;
+  background-color: #dc2626;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -3,38 +3,38 @@
 import css from "./Pagination.module.css";
 
 interface PaginationProps {
-  page: number;
-  totalPages: number;
+  currentPage: number;
+  pageCount: number;
   onPageChange: (page: number) => void;
 }
 
 export default function Pagination({
-  page,
-  totalPages,
+  currentPage,
+  pageCount,
   onPageChange,
 }: PaginationProps) {
-  if (totalPages <= 1) return null;
+  if (pageCount <= 1) return null;
 
   return (
     <div className={css.wrapper}>
       <button
         className={css.button}
         type="button"
-        onClick={() => onPageChange(page - 1)}
-        disabled={page === 1}
+        onClick={() => onPageChange(currentPage - 1)}
+        disabled={currentPage === 1}
       >
         Prev
       </button>
 
       <span className={css.text}>
-        Page {page} of {totalPages}
+        Page {currentPage} of {pageCount}
       </span>
 
       <button
         className={css.button}
         type="button"
-        onClick={() => onPageChange(page + 1)}
-        disabled={page === totalPages}
+        onClick={() => onPageChange(currentPage + 1)}
+        disabled={currentPage === pageCount}
       >
         Next
       </button>

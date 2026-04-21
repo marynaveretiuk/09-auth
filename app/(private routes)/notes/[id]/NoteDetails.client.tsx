@@ -1,13 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import type { Note } from "@/types/note";
+import { useQuery } from "@tanstack/react-query";
+
+import { fetchNoteById } from "@/lib/api/clientApi";
 
 interface NoteDetailsClientProps {
-  note: Note;
+  id: string;
 }
 
-export default function NoteDetailsClient({ note }: NoteDetailsClientProps) {
+export default function NoteDetailsClient({ id }: NoteDetailsClientProps) {
+  const {
+    data: note,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["note", id],
+    queryFn: () => fetchNoteById(id),
+  });
+
+  if (isLoading) {
+    return (
+      <main
+        style={{
+          maxWidth: "800px",
+          margin: "0 auto",
+          padding: "32px 24px",
+        }}
+      >
+        <p>Loading...</p>
+      </main>
+    );
+  }
+
+  if (isError || !note) {
+    return (
+      <main
+        style={{
+          maxWidth: "800px",
+          margin: "0 auto",
+          padding: "32px 24px",
+        }}
+      >
+        <p>Failed to load note.</p>
+      </main>
+    );
+  }
+
   return (
     <main
       style={{

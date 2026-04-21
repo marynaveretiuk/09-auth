@@ -1,87 +1,68 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+
+import { fetchNoteById } from "@/lib/api/clientApi";
+import Modal from "@/components/Modal/Modal";
+
 interface NotePreviewClientProps {
-  note: {
-    id: string;
-    title: string;
-    content: string;
-    tag: string;
-  };
+  id: string;
 }
 
-export default function NotePreviewClient({ note }: NotePreviewClientProps) {
+export default function NotePreviewClient({ id }: NotePreviewClientProps) {
+  const router = useRouter();
+
+  const {
+    data: note,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["note", id],
+    queryFn: () => fetchNoteById(id),
+  });
+
   const handleClose = () => {
-    window.location.href = "/notes";
+    router.back();
   };
 
-  const handleEdit = () => {
-    window.location.href = `/notes/action/${note.id}`;
-  };
+  if (isLoading) {
+    return (
+      <Modal onClose={handleClose}>
+        <p>Loading...</p>
+      </Modal>
+    );
+  }
+
+  if (isError || !note) {
+    return (
+      <Modal onClose={handleClose}>
+        <p>Failed to load note.</p>
+      </Modal>
+    );
+  }
 
   return (
-    <div
-      onClick={handleClose}
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(0, 0, 0, 0.5)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 1000,
-        padding: "20px",
-      }}
-    >
+    <Modal onClose={handleClose}>
       <div
-        onClick={(event) => event.stopPropagation()}
         style={{
-          background: "#fff",
-          borderRadius: "18px",
-          padding: "24px",
-          width: "100%",
-          maxWidth: "640px",
-          boxShadow: "0 20px 60px rgba(0,0,0,0.15)",
+          display: "grid",
+          gap: "16px",
         }}
       >
-        <div
+        <h2
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "start",
-            gap: "16px",
-            marginBottom: "16px",
+            margin: 0,
+            fontSize: "28px",
+            lineHeight: 1.2,
           }}
         >
-          <h2
-            style={{
-              margin: 0,
-              fontSize: "28px",
-              lineHeight: 1.2,
-            }}
-          >
-            {note.title}
-          </h2>
-
-          <button
-            type="button"
-            onClick={handleClose}
-            aria-label="Close modal"
-            style={{
-              border: "none",
-              background: "transparent",
-              cursor: "pointer",
-              fontSize: "24px",
-              lineHeight: 1,
-            }}
-          >
-            ×
-          </button>
-        </div>
+          {note.title}
+        </h2>
 
         <p
           style={{
-            marginTop: 0,
-            marginBottom: "16px",
+            margin: 0,
             color: "#4b5563",
             lineHeight: 1.6,
             whiteSpace: "pre-wrap",
@@ -92,8 +73,7 @@ export default function NotePreviewClient({ note }: NotePreviewClientProps) {
 
         <p
           style={{
-            marginTop: 0,
-            marginBottom: "24px",
+            margin: 0,
             color: "#6b7280",
             fontSize: "14px",
             fontWeight: 600,
@@ -101,46 +81,7 @@ export default function NotePreviewClient({ note }: NotePreviewClientProps) {
         >
           Tag: {note.tag}
         </p>
-
-        <div
-          style={{
-            display: "flex",
-            gap: "12px",
-            flexWrap: "wrap",
-          }}
-        >
-          <button
-            type="button"
-            onClick={handleClose}
-            style={{
-              padding: "10px 16px",
-              borderRadius: "10px",
-              border: "1px solid #d1d5db",
-              background: "#fff",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
-          >
-            Close
-          </button>
-
-          <button
-            type="button"
-            onClick={handleEdit}
-            style={{
-              padding: "10px 16px",
-              borderRadius: "10px",
-              border: "none",
-              background: "#2563eb",
-              color: "#fff",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
-          >
-            Edit
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }

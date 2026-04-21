@@ -1,46 +1,55 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { createNote } from "@/lib/api/clientApi";
+import { initialDraft, useNoteStore } from "@/lib/store/noteStore";
 import type { NoteTag } from "@/types/note";
+
 import css from "./NoteForm.module.css";
-
-interface NoteFormValues {
-  title: string;
-  content: string;
-  tag: NoteTag;
-}
-
-interface NoteFormProps {
-  initialValues?: NoteFormValues;
-  onSubmit: (values: NoteFormValues) => void;
-  isPending?: boolean;
-  submitLabel?: string;
-}
 
 const noteTags: NoteTag[] = ["Todo", "Work", "Personal", "Meeting", "Shopping"];
 
-export default function NoteForm({
-  initialValues = {
-    title: "",
-    content: "",
-    tag: "Todo",
-  },
-  onSubmit,
-  isPending = false,
-  submitLabel = "Save",
-}: NoteFormProps) {
-  const [title, setTitle] = useState(initialValues.title);
-  const [content, setContent] = useState(initialValues.content);
-  const [tag, setTag] = useState<NoteTag>(initialValues.tag);
+export default function NoteForm() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+
+  const draft = useNoteStore((state) => state.draft);
+  const setDraft = useNoteStore((state) => state.setDraft);
+  const resetDraft = useNoteStore((state) => state.resetDraft);
+
+  useEffect(() => {
+    resetDraft();
+
+    return () => {
+      resetDraft();
+    };
+  }, [resetDraft]);
+
+  const mutation = useMutation({
+    mutationFn: createNote,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      resetDraft();
+      router.back();
+    },
+  });
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    onSubmit({
-      title,
-      content,
-      tag,
+    mutation.mutate({
+      title: draft.title,
+      content: draft.content,
+      tag: draft.tag,
     });
+  };
+
+  const handleCancel = () => {
+    resetDraft();
+    router.back();
   };
 
   return (
@@ -51,8 +60,8 @@ export default function NoteForm({
           id="title"
           type="text"
           className={css.input}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
+          value={draft.title}
+          onChange={(event) => setDraft({ title: event.target.value })}
           required
         />
       </div>
@@ -62,8 +71,8 @@ export default function NoteForm({
         <textarea
           id="content"
           className={css.textarea}
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
+          value={draft.content}
+          onChange={(event) => setDraft({ content: event.target.value })}
           rows={6}
           required
         />
@@ -74,8 +83,8 @@ export default function NoteForm({
         <select
           id="tag"
           className={css.select}
-          value={tag}
-          onChange={(event) => setTag(event.target.value as NoteTag)}
+          value={draft.tag}
+          onChange={(event) => setDraft({ tag: event.target.value as NoteTag })}
         >
           {noteTags.map((item) => (
             <option key={item} value={item}>
@@ -85,9 +94,25 @@ export default function NoteForm({
         </select>
       </div>
 
-      <button type="submit" className={css.submitButton} disabled={isPending}>
-        {submitLabel}
-      </button>
+      <div className={css.actions}>
+        <button
+          type="submit"
+          className={css.submitButton}
+          disabled={mutation.isPending}
+        >
+          Save
+        </button>
+
+        <button
+          type="button"
+          className={css.cancelButton}
+          onClick={handleCancel}
+        >
+          Cancel
+        </button>
+      </div>
+
+      {mutation.isError && <p className={css.error}>Failed to create note.</p>}
     </form>
   );
 }

@@ -30,3 +30,22 @@
     font-weight: 600;
     cursor: pointer;
 }
+.actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cancelButton {
+    padding: 12px 16px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    background-color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.error {
+    color: #dc2626;
+    margin: 0;
+}

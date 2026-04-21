@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { AxiosResponse } from "axios";
+
 import { api } from "./api";
 import type { Note, NotesResponse, NoteTag } from "@/types/note";
 import type { User } from "@/types/user";
@@ -18,16 +20,16 @@ async function getCookieHeader(): Promise<string> {
   return cookieStore.toString();
 }
 
-export async function checkSessionServer(): Promise<boolean> {
+export async function checkSessionServer(): Promise<
+  AxiosResponse<SessionResponse>
+> {
   const cookieHeader = await getCookieHeader();
 
-  const { data } = await api.get<SessionResponse>("/auth/session", {
+  return api.get<SessionResponse>("/auth/session", {
     headers: {
       Cookie: cookieHeader,
     },
   });
-
-  return data.success;
 }
 
 export async function getMe(): Promise<User> {
