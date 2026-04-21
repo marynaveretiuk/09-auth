@@ -21,18 +21,22 @@ export default function AuthProvider({
     (state) => state.clearIsAuthenticated,
   );
 
-  const [isChecking, setIsChecking] = useState(true);
-  const [canRenderContent, setCanRenderContent] = useState(false);
+  const isPrivateRoute = PRIVATE_ROUTE_PREFIXES.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  const [isChecking, setIsChecking] = useState(isPrivateRoute);
 
   useEffect(() => {
     let isMounted = true;
 
     async function verifyAuth() {
-      setIsChecking(true);
+      if (!isPrivateRoute) {
+        setIsChecking(false);
+        return;
+      }
 
-      const isPrivateRoute = PRIVATE_ROUTE_PREFIXES.some(
-        (route) => pathname === route || pathname.startsWith(`${route}/`),
-      );
+      setIsChecking(true);
 
       try {
         const hasSession = await checkSession();
@@ -41,14 +45,7 @@ export default function AuthProvider({
 
         if (!hasSession) {
           clearIsAuthenticated();
-
-          if (isPrivateRoute) {
-            setCanRenderContent(false);
-            router.replace("/sign-in");
-            return;
-          }
-
-          setCanRenderContent(true);
+          router.replace("/sign-in");
           return;
         }
 
@@ -57,17 +54,11 @@ export default function AuthProvider({
         if (!isMounted) return;
 
         setUser(user);
-        setCanRenderContent(true);
       } catch {
+        if (!isMounted) return;
+
         clearIsAuthenticated();
-
-        if (isPrivateRoute) {
-          setCanRenderContent(false);
-          router.replace("/sign-in");
-          return;
-        }
-
-        setCanRenderContent(true);
+        router.replace("/sign-in");
       } finally {
         if (isMounted) {
           setIsChecking(false);
@@ -80,9 +71,9 @@ export default function AuthProvider({
     return () => {
       isMounted = false;
     };
-  }, [pathname, router, setUser, clearIsAuthenticated]);
+  }, [isPrivateRoute, router, setUser, clearIsAuthenticated]);
 
-  if (isChecking || !canRenderContent) {
+  if (isPrivateRoute && isChecking) {
     return <Loader />;
   }
 
